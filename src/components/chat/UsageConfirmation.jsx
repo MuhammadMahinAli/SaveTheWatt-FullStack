@@ -82,7 +82,7 @@ export function UsageConfirmation({ messageId, items, ratePerKwh, confirmedSumma
 
   const previewKwh = editableItems.reduce((sum, item) => {
     const itemKwh = Number(
-      (((item.watts * (item.qty || 1) * (item.minutes / 60)) / 1000)).toFixed(2)
+      (((item.watts * (item.qty || 1) * (item.dutyCycle || 1) * (item.minutes / 60)) / 1000)).toFixed(2)
     );
     return sum + itemKwh;
   }, 0);
@@ -191,7 +191,7 @@ export function ManualUsageModal({ isOpen, appliances, ratePerKwh, onClose, onSa
   const selectedDevice = appliances.find((a) => String(a.id) === String(selectedId));
   const numericMinutes = parseInt(minutes, 10) || 0;
   const estKwh = selectedDevice
-    ? (selectedDevice.watts * (selectedDevice.qty || 1) * (numericMinutes / 60)) / 1000
+    ? (selectedDevice.watts * (selectedDevice.qty || 1) * (selectedDevice.dutyCycle || 1) * (numericMinutes / 60)) / 1000
     : 0;
 
   const handleSubmit = async (e) => {

@@ -6,7 +6,7 @@ import { ACTIONABLE_RECOMMENDATIONS } from '../../data/mockData';
  * Right-hand column in Watt AI showing actionable savings tips with simulator
  * buttons, plus a manual usage logging fallback card.
  */
-export function SavingsRecommendation({ potentialSavingsRm, onSimulateSavings, onOpenManualUsage }) {
+export function SavingsRecommendation({ potentialSavingsRm, appliances = [], isDemoMode, onSimulateSavings, onOpenManualUsage }) {
   return (
     <div className="col-span-4" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <article className="card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -17,7 +17,7 @@ export function SavingsRecommendation({ potentialSavingsRm, onSimulateSavings, o
           </span>
         </div>
 
-        {ACTIONABLE_RECOMMENDATIONS.map((rec) => (
+        {(isDemoMode ? ACTIONABLE_RECOMMENDATIONS : appliances.filter(a => a.potentialSavingsRm > 0).sort((a,b) => b.potentialSavingsRm-a.potentialSavingsRm).slice(0,3).map(a => ({id:a.id,title:a.name,savingsText:`~RM ${a.potentialSavingsRm.toFixed(2)}/mo`,description:'Illustrative 25% reduction in daily operating time. Adjust in the simulator.'}))).map((rec) => (
           <div
             key={rec.id}
             style={{
