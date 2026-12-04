@@ -4,3 +4,4 @@ dist
 backend/out
 backend/data
 .env*
+**/.env*
