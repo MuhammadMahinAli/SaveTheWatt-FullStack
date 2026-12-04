@@ -1,0 +1,67 @@
+PASS: Regular appliance override and quantity
+PASS: Cooling appliance override and duty cycle
+PASS: Polymorphic array total
+PASS: 30-day consumption estimate
+PASS: Monthly flat-rate cost
+PASS: Highest consumer
+PASS: Room breakdown
+PASS: Cooling savings estimate
+PASS: Near-budget threshold
+PASS: Over-budget warning
+PASS: InvalidInputException thrown
+PASS: Room deletion with appliances rejected
+PASS: Meter prediction separated from appliance estimate
+PASS: InvalidMeterReadingException thrown
+PASS: All arrays reloaded from TXT
+PASS: Subclass restored from TXT
+PASS: Settings reloaded
+PASS: Readable TXT data generated
+PASS: JSON array parsing
+PASS: JSON escaping and round-trip
+PASS: Google Weather response fixture
+PASS: Gemini response fixture
+PASS: HTTP health endpoint
+PASS: HTTP dashboard calculation
+PASS: HTTP rooms list
+PASS: Room update endpoint
+PASS: Appliance CRUD create and list
+PASS: Appliance update endpoint
+PASS: Appliance get endpoint
+PASS: Delete and custom not-found response
+PASS: Custom invalid input caught at HTTP boundary
+PASS: Custom meter error caught at HTTP boundary
+PASS: Meter history endpoint
+PASS: Savings API
+PASS: Report history
+PASS: Weather unavailable clearly labelled
+PASS: AI offline fallback
+PASS: Settings API
+PASS: Settings persisted and manual onboarding mode
+PASS: React CORS
+PASS: Malformed JSON rejected
+PASS: Array capacity exception caught at HTTP boundary
+PASS: Server changes survive restart
+ALL 43 CHECKS PASSED.
+PASS: Java serves built React HTML
+PASS: New household starts empty
+PASS: Onboarding settings persisted
+PASS: Appliance estimate matches screenshot inputs
+PASS: Device categories and room totals from Java
+PASS: Budget and savings computed by Java
+PASS: No fake usage history
+PASS: Chat parses three appliance durations for confirmation
+PASS: Parsing never saves before confirmation
+PASS: Java confirms actual usage using registered wattage
+PASS: Charts reflect real logged energy
+PASS: Invalid daily usage rejected without changing data
+PASS: Simulator savings calculated in Java
+PASS: Simulation does not mutate baseline
+PASS: Report exports actual appliance and usage data
+PASS: Unavailable Google Weather labelled
+PASS: Rule-based assistant fallback labelled
+PASS: Ambiguous logging requires clarification
+PASS: Updated device recalculates prediction
+PASS: Deleted device removed, historical logs retained
+PASS: Settings, category, devices and logs survive Java restart
+PASS: Usage file is readable text
+ALL 22 FULLSTACK CHECKS PASSED.

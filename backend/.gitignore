@@ -1,0 +1,5 @@
+out/
+.env
+*.class
+*.tmp
+local-data/
