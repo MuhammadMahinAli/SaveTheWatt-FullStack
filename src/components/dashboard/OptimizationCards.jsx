@@ -10,19 +10,19 @@ export function OptimizationCards({ onAskAiPreset }) {
     {
       id: 'smart-cooling',
       title: 'Smart Cooling',
-      badge: 'Est. ~RM 19/mo',
+      badge: 'Try simulator',
       icon: 'ac_unit',
       iconBg: 'var(--color-primary-container)',
       iconColor: 'var(--color-on-primary-container)',
       description:
-        'Air conditioners typically account for the largest share of household draw. Using 24°C with Eco Sleep assumes ~22% lower compressor duty.',
+        'Air conditioners typically account for the largest share of household draw. Try a comfortable temperature and a timer; actual savings depend on the unit and weather.',
       cta: 'Optimize cooling with Watt AI →',
       prompt: 'What AC temperature should I use today?',
     },
     {
       id: 'smart-laundry',
       title: 'Smart Laundry',
-      badge: 'Est. ~RM 8/mo',
+      badge: 'Try simulator',
       icon: 'local_laundry_service',
       iconBg: 'var(--color-accent-container)',
       iconColor: 'var(--color-on-accent-container)',
@@ -35,7 +35,7 @@ export function OptimizationCards({ onAskAiPreset }) {
     {
       id: 'smart-cooking',
       title: 'Smart Cooking',
-      badge: 'Est. ~RM 7/mo',
+      badge: 'Try simulator',
       icon: 'cooking',
       iconBg: 'var(--color-warning-container)',
       iconColor: 'var(--color-on-warning-container)',

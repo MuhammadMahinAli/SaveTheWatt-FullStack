@@ -14,9 +14,9 @@ const MODES = [
 export function ConsumptionChart({ trends = TREND_DATASETS, ratePerKwh, onViewInsights }) {
   const [mode, setMode] = useState('daily');
   const dataset = trends[mode] || TREND_DATASETS.daily;
-  const maxVal = Math.max(...dataset.values, 1);
+  const maxVal = Math.max(...dataset.values, 0);
   const peakIndex = dataset.values.indexOf(maxVal);
-  const peakLabel = dataset.labels[peakIndex];
+  const peakLabel = maxVal > 0 ? dataset.labels[peakIndex] : "No usage logged";
   const peakCost = (maxVal * ratePerKwh).toFixed(2);
 
   const summaryPrefix =
@@ -45,7 +45,7 @@ export function ConsumptionChart({ trends = TREND_DATASETS, ratePerKwh, onViewIn
         <div>
           <h2 className="text-headline-sm">Energy Consumption Trend</h2>
           <p className="text-body-sm text-muted">
-            Estimated kWh across your selected timeframe
+            Logged estimated kWh across your selected timeframe
           </p>
         </div>
 
@@ -80,7 +80,7 @@ export function ConsumptionChart({ trends = TREND_DATASETS, ratePerKwh, onViewIn
         }}
       >
         {dataset.values.map((val, idx) => {
-          const heightPct = Math.round((val / maxVal) * 100);
+          const heightPct = Math.round((val / Math.max(maxVal, 1)) * 100);
           const isPeak = idx === peakIndex;
           return (
             <div
