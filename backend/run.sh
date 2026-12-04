@@ -1,6 +1,12 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")"
+# Load optional, Git-ignored server-only API settings for local development.
+if [ -f .env ]; then
+  set -a
+  . ./.env
+  set +a
+fi
 mkdir -p out
 find src -name '*.java' > out/sources.txt
 if command -v javac >/dev/null 2>&1; then

@@ -52,7 +52,7 @@ Use actual returned room ID in step 3. Type is REGULAR or COOLING; quantity defa
 5. POST /meter-readings with {"date":"2026-12-01","readingKwh":1540.5}; later readings must have a strictly later valid date and non-decreasing kWh.
 6. POST /savings with {"applianceId":"A001","reducedHoursPerDay":2}; response provides monthlyKwhSaved, monthlyCostSaved, estimateDays.
 7. GET /weather: status LIVE, STALE, NOT_CONFIGURED or UNAVAILABLE. Display null fields as unavailable. Refresh every 15 minutes while dashboard active. Set location together with its latitude and longitude; Java does not geocode arbitrary text automatically.
-8. POST /chat with {"message":"How can I save on cooling?","history":[{"role":"user","message":"I want to lower my bill."},{"role":"assistant","message":"Tell me which appliances you use."}]}. History is optional. The backend uses up to 12 recent messages and includes the current energy summary; reply source GEMINI or RULE_BASED.
+8. POST /chat with {"message":"How can I save on cooling?","history":[{"role":"user","message":"I want to lower my bill."},{"role":"assistant","message":"Tell me which appliances you use."}]}. History is optional. The backend uses up to 12 recent messages and includes the current energy summary; reply source OPENAI or RULE_BASED.
 9. GET /reports: summary is the dashboard object; appliances is the appliance array; meterHistory includes from, to, kwh for each interval.
 
 ### Errors
