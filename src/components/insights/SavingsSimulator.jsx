@@ -20,6 +20,7 @@ export function SavingsSimulator({
   }, [appliances]);
 
   const [proposedHours, setProposedHours] = useState({});
+  const [simulationError, setSimulationError] = useState('');
   const [simResult, setSimResult] = useState({
     currentBill,
     proposedBill: currentBill,
@@ -31,7 +32,7 @@ export function SavingsSimulator({
   useEffect(() => {
     const initial = {};
     adjustableDevices.forEach((device) => {
-      initial[device.id] = Number(Math.max(0.25, device.hours * 0.75).toFixed(2));
+      initial[device.id] = Number(Math.max(0, device.hours * 0.75).toFixed(2));
     });
     setProposedHours(initial);
   }, [adjustableDevices]);
@@ -54,34 +55,12 @@ export function SavingsSimulator({
       return undefined;
     }
 
-    onRunSimulation(adjustments)
-      .then((res) => {
-        if (active && res) setSimResult(res);
-      })
-      .catch(() => {
-        // Fallback local preview calculation if backend call fails
-        let proposed = 0;
-        let savedKwh = 0;
-        appliances.forEach((d) => {
-          const override = adjustments.find((a) => a.applianceId === d.id);
-          const hrs = override ? override.proposedHours : d.hours;
-          const kwh = ((d.watts * d.qty * hrs) / 1000) * 30;
-          proposed += kwh * ratePerKwh;
-          savedKwh += d.monthlyKwh - kwh;
-        });
-        if (active) {
-          setSimResult({
-            currentBill,
-            proposedBill: Number(proposed.toFixed(2)),
-            monthlySavingsRm: Number((currentBill - proposed).toFixed(2)),
-            energySavedKwh: Number(savedKwh.toFixed(1)),
-          });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
+    const timer = setTimeout(() => {
+      onRunSimulation(adjustments).then(res => {
+        if (active) { setSimResult(res); setSimulationError(''); }
+      }).catch(err => { if(active) setSimulationError(err.message || 'Simulation unavailable.'); });
+    }, 150);
+    return () => { active = false; clearTimeout(timer); };
   }, [adjustableDevices, proposedHours, appliances, currentBill, ratePerKwh, onRunSimulation]);
 
   const handleReset = () => {
@@ -125,6 +104,7 @@ export function SavingsSimulator({
         </button>
       </div>
 
+      {simulationError && <p role="alert" className="text-error">{simulationError}</p>}
       {adjustableDevices.length === 0 ? (
         <p className="text-body-md text-muted">
           Add appliances in My Devices to unlock the interactive what-if simulator.
