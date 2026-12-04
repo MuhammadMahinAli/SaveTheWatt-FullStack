@@ -19,7 +19,9 @@ PASS: Readable TXT data generated
 PASS: JSON array parsing
 PASS: JSON escaping and round-trip
 PASS: Google Weather response fixture
-PASS: Gemini response fixture
+PASS: OpenAI Responses API fixture
+PASS: OpenAI payload filters history roles, limits tokens and disables response storage
+PASS: Incomplete OpenAI response rejected
 PASS: HTTP health endpoint
 PASS: HTTP dashboard calculation
 PASS: HTTP rooms list
@@ -41,7 +43,7 @@ PASS: React CORS
 PASS: Malformed JSON rejected
 PASS: Array capacity exception caught at HTTP boundary
 PASS: Server changes survive restart
-ALL 43 CHECKS PASSED.
+ALL 45 CHECKS PASSED.
 PASS: Java serves built React HTML
 PASS: New household starts empty
 PASS: Onboarding settings persisted
