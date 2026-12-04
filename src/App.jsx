@@ -25,12 +25,12 @@ import { Icon } from './components/common/Icon';
  * settings, Watt AI chat, notifications, and modals/drawers.
  */
 export function App() {
-  const [view, setView] = useState('onboarding');
+  const [view, setView] = useState(() => isDemoModeEnabled() ? 'onboarding' : 'loading');
   const [activeTab, setActiveTab] = useState('overview');
   const [isDemoMode, setIsDemoMode] = useState(() => isDemoModeEnabled());
 
   // Core dashboard state synced from api.getDashboard()
-  const [settings, setSettings] = useState(INITIAL_SETTINGS);
+  const [settings, setSettings] = useState(() => isDemoModeEnabled() ? INITIAL_SETTINGS : {...INITIAL_SETTINGS, previousMonthBill: null});
   const [prediction, setPrediction] = useState({
     predictedMonthlyBill: 0,
     estimatedMonthlyKwh: 0,
@@ -43,12 +43,13 @@ export function App() {
     appliances: [],
   });
   const [usageLogs, setUsageLogs] = useState([]);
-  const [trends, setTrends] = useState(TREND_DATASETS);
-  const [historicalSpending, setHistoricalSpending] = useState(HISTORICAL_SPENDING);
+  const [trends, setTrends] = useState({daily:{labels:[],values:[]},weekly:{labels:[],values:[]},monthly:{labels:[],values:[]}});
+  const [historicalSpending, setHistoricalSpending] = useState([]);
   const [backendError, setBackendError] = useState('');
 
   // Watt AI chat state
-  const [weather, setWeather] = useState('Sunny');
+  const [weather, setWeather] = useState('Weather unavailable');
+  const [currentMonth, setCurrentMonth] = useState('Current (Est)');
   const [isSendingAi, setIsSendingAi] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
 
@@ -82,21 +83,35 @@ export function App() {
       if (Array.isArray(data.usageLogs)) setUsageLogs(data.usageLogs);
       if (data.trends) setTrends(data.trends);
       if (data.historicalSpending) setHistoricalSpending(data.historicalSpending);
+      if (data.currentMonth) setCurrentMonth(data.currentMonth);
+      return data;
     } catch (err) {
       setBackendError(err.message || 'Failed to load dashboard data.');
     }
   }, []);
 
+  useEffect(() => {
+    if (!isDemoModeEnabled()) loadDashboard().then((data) => {
+      if (data) setView(data.settings?.onboardingCompleted ? 'dashboard' : 'onboarding');
+      else setView('onboarding');
+    });
+  }, [loadDashboard]);
+  useEffect(() => {
+    if (view !== 'dashboard') return;
+    api.getWeather().then(w => setWeather(w.status === 'LIVE' || w.status === 'DEMO'
+      ? w.condition : w.status === 'STALE' ? w.condition + ' (cached)' : 'Weather unavailable')).catch(() => setWeather('Weather unavailable'));
+  }, [view, isDemoMode, settings.latitude, settings.longitude]);
+  const runSimulation = useCallback((adjustments) => api.simulateSavings(adjustments), []);
   // Initialize welcome message whenever settings bill changes & chat is empty
   useEffect(() => {
     setChatMessages((prev) => {
-      if (prev.length > 0) return prev;
+      if (prev.length > 0) return prev.map(m => m.id === 'welcome-1' ? {...m, text: `Hi! ${weather === 'Weather unavailable' ? 'Live weather is unavailable.' : 'Weather: ' + weather + '.'} Tell me what appliances you ran or ask how to reduce your electricity bill.`} : m);
       return [
         {
           id: 'welcome-1',
           sender: 'ai',
           status: 'welcome',
-          text: `Hi! It's ${weather} today. Tell me what appliances you ran (e.g., "Today I used my AC for 6 hours, washing machine for 45 minutes and rice cooker for 30 minutes") or ask how to trim your estimated monthly bill.`,
+          text: `Hi! ${weather === 'Weather unavailable' ? 'Live weather is unavailable.' : 'Weather: ' + weather + '.'} Tell me what appliances you ran (e.g., "Today I used my AC for 6 hours, washing machine for 45 minutes and rice cooker for 30 minutes") or ask how to trim your estimated monthly bill.`,
           subtext: 'I will always ask you to confirm before saving any logged usage.',
         },
       ];
@@ -108,17 +123,9 @@ export function App() {
     if (isDemoMode) {
       api.seedDemoOnboarding({ settings: newSettings, appliances });
     } else {
-      try {
-        await api.saveSettings(newSettings);
-        for (const device of appliances) {
-          await api.addAppliance(device);
-        }
-      } catch (err) {
-        showToast(err.message || 'Could not reach Java backend. Switching to Demo Mode.');
-        setDemoModeEnabled(true);
-        setIsDemoMode(true);
-        api.seedDemoOnboarding({ settings: newSettings, appliances });
-      }
+      await api.saveSettings(newSettings);
+      for (const device of appliances) await api.addAppliance(device);
+      await api.completeOnboarding(newSettings);
     }
 
     await loadDashboard();
@@ -199,7 +206,7 @@ export function App() {
                 id: loadingId,
                 sender: 'ai',
                 status: 'offline',
-                text: `Offline fallback active: Watt AI is unavailable offline. You can still log usage manually using your current RM ${settings.ratePerKwh.toFixed(
+                text: `Offline fallback active: Watt AI is unavailable offline. Reconnect to the Java server before logging usage. Current RM ${settings.ratePerKwh.toFixed(
                   2
                 )}/kWh rate.`,
               }
@@ -211,7 +218,8 @@ export function App() {
     }
 
     try {
-      const response = await api.askAdvice({ message: text, weather });
+      const history = chatMessages.filter(m => m.text && m.id !== 'welcome-1').slice(-12).map(m => ({role: m.sender === 'user' ? 'user' : 'assistant', message: m.text}));
+      const response = await api.askAdvice({ message: text, weather, history });
       setChatMessages((prev) =>
         prev.map((m) =>
           m.id === loadingId
@@ -234,7 +242,7 @@ export function App() {
                 sender: 'ai',
                 status: err.isOffline ? 'offline' : 'error',
                 text: err.isOffline
-                  ? `Offline fallback active: Java backend is unreachable. Use manual usage entry while offline (Rate: RM ${settings.ratePerKwh.toFixed(
+                  ? `Offline fallback active: Java backend is unreachable. Reconnect to Java before saving usage (Rate: RM ${settings.ratePerKwh.toFixed(
                       2
                     )}/kWh).`
                   : err.message || 'Could not process your request. Please try again or log usage manually.',
@@ -362,17 +370,20 @@ export function App() {
       type: 'default',
       icon: 'schedule',
       title: 'Usage Logging Reminder',
-      message: 'Log today’s appliance usage with Watt AI or manual entry to keep estimates current.',
+      message: 'Log today’s appliance usage with Watt AI or manual entry to build your usage history.',
     });
     return items;
   }, [prediction, settings.monthlyBudget]);
 
   const unreadCount = notificationsRead ? 0 : notifications.length;
 
+  if (view === 'loading') return <main style={{padding:32}}>Connecting to Java backend…</main>;
   if (view === 'onboarding') {
     return (
       <Onboarding
         initialSettings={settings}
+        isDemoMode={isDemoMode}
+        backendError={backendError}
         onFinishOnboarding={handleFinishOnboarding}
       />
     );
@@ -451,6 +462,7 @@ export function App() {
             isDemoMode={isDemoMode}
             settings={settings}
             potentialSavingsRm={prediction.potentialSavingsRm}
+            appliances={prediction.appliances}
             onChangeWeather={handleChangeWeather}
             onSendMessage={handleSendChatMessage}
             onConfirmUsage={handleConfirmChatUsage}
@@ -465,7 +477,8 @@ export function App() {
             settings={settings}
             historicalSpending={historicalSpending}
             isDemoMode={isDemoMode}
-            onRunSimulation={(adjustments) => api.simulateSavings(adjustments)}
+            currentMonth={currentMonth}
+            onRunSimulation={runSimulation}
             onExportReport={handleExportReport}
           />
         )}
