@@ -240,7 +240,7 @@ public final class FrontendService {
             return clarification();
         }
         JsonHelper result=advisor.ask(manager,message,b.get("history"));
-        return result.put("status", "GEMINI".equals(result.get("source").textOr(""))?"advice":"offline");
+        return result.put("status", "OPENAI".equals(result.get("source").textOr(""))?"advice":"offline");
     }
     private JsonHelper clarification() {
         return JsonHelper.object().put("status","clarification").put("reply",
