@@ -15,14 +15,16 @@ const STEPS = [
  * Three-step SaveTheWatt onboarding flow.
  * Shares state cleanly up to App.jsx when the user finishes or skips Step 3.
  */
-export function Onboarding({ initialSettings, onFinishOnboarding }) {
+export function Onboarding({ initialSettings, onFinishOnboarding, isDemoMode, backendError }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const [step, setStep] = useState(1);
   const [settings, setSettings] = useState({
     ...INITIAL_SETTINGS,
     ...initialSettings,
   });
   const [appliances, setAppliances] = useState(
-    INITIAL_ONBOARDING_APPLIANCES.map((item) => ({ ...item }))
+    isDemoMode ? INITIAL_ONBOARDING_APPLIANCES.map((item) => ({ ...item })) : []
   );
 
   useEffect(() => {
@@ -53,7 +55,9 @@ export function Onboarding({ initialSettings, onFinishOnboarding }) {
     setAppliances((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const finishWithPayload = (skipped) => {
+  const finishWithPayload = async (skipped) => {
+    if (saving) return;
+    setSaving(true); setError('');
     const cleanedSettings = {
       ...settings,
       ratePerKwh: Number((parseFloat(settings.ratePerKwh) || 0.43).toFixed(2)),
@@ -64,10 +68,9 @@ export function Onboarding({ initialSettings, onFinishOnboarding }) {
           : Number(parseFloat(settings.previousMonthBill).toFixed(2)),
     };
 
-    onFinishOnboarding({
-      settings: cleanedSettings,
-      appliances: skipped ? [] : appliances,
-    });
+    try { await onFinishOnboarding({ settings: cleanedSettings, appliances: skipped ? [] : appliances }); }
+    catch (err) { setError(err.message || 'Unable to save onboarding. Check Java server.'); }
+    finally { setSaving(false); }
   };
 
   return (
@@ -109,6 +112,8 @@ export function Onboarding({ initialSettings, onFinishOnboarding }) {
 
       {/* Main Content */}
       <main className="onboarding-main">
+        {(error || backendError) && <p role="alert" className="text-error">{error || backendError}</p>}
+        {saving && <p role="status">Saving to Java…</p>}
         {/* Step Indicator Tabs */}
         <nav aria-label="Onboarding steps">
           <ol className="step-tabs">

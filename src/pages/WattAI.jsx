@@ -24,6 +24,7 @@ export function WattAI({
   isDemoMode,
   settings,
   potentialSavingsRm,
+  appliances,
   onChangeWeather,
   onSendMessage,
   onConfirmUsage,
@@ -84,7 +85,7 @@ export function WattAI({
             </div>
           </div>
 
-          <div className="segmented" role="group" aria-label="Today's weather">
+          {isDemoMode ? <div className="segmented" role="group" aria-label="Demo weather">
             {WEATHER_OPTIONS.map((w) => (
               <button
                 key={w.id}
@@ -96,7 +97,7 @@ export function WattAI({
                 <span>{w.id}</span>
               </button>
             ))}
-          </div>
+          </div> : <span className="badge badge-subtle">{weather}</span>}
         </div>
 
         {/* Chat Messages Thread */}
@@ -157,6 +158,8 @@ export function WattAI({
       {/* Right Column: Actionable Savings & Manual Usage Fallback */}
       <SavingsRecommendation
         potentialSavingsRm={potentialSavingsRm}
+        appliances={appliances}
+        isDemoMode={isDemoMode}
         onSimulateSavings={onNavigateInsights}
         onOpenManualUsage={onOpenManualUsage}
       />

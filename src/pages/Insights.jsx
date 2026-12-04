@@ -18,6 +18,7 @@ export function Insights({
   prediction,
   settings,
   historicalSpending,
+  currentMonth,
   isDemoMode,
   onRunSimulation,
   onExportReport,
@@ -25,6 +26,7 @@ export function Insights({
   const { appliances, predictedMonthlyBill, estimatedMonthlyKwh } = prediction;
 
   const roomBreakdown = useMemo(() => {
+    if (prediction.roomBreakdown) return prediction.roomBreakdown;
     const byRoom = {};
     appliances.forEach((device) => {
       const roomName = device.room || 'Other';
@@ -44,16 +46,16 @@ export function Insights({
             ? Math.round((entry.kwh / estimatedMonthlyKwh) * 100)
             : 0,
       }));
-  }, [appliances, estimatedMonthlyKwh]);
+  }, [appliances, estimatedMonthlyKwh, prediction.roomBreakdown]);
 
   const spendingSeries = useMemo(() => {
     const current = {
-      month: 'Dec (Est)',
+      month: currentMonth || 'Current (Est)',
       estimatedBill: predictedMonthlyBill,
       isCurrent: true,
     };
     return [...historicalSpending, current];
-  }, [historicalSpending, predictedMonthlyBill]);
+  }, [historicalSpending, predictedMonthlyBill, currentMonth]);
 
   const maxSpend = Math.max(
     settings.monthlyBudget,
@@ -141,7 +143,7 @@ export function Insights({
         {/* Budget vs Estimated Spending */}
         <article className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-            <h3 className="text-headline-sm">Budget vs Estimated Spending (4 Months)</h3>
+            <h3 className="text-headline-sm">Budget vs Estimated Spending</h3>
             <span className="badge badge-subtle tabular-nums">
               Cap: RM {settings.monthlyBudget}
             </span>
@@ -150,7 +152,7 @@ export function Insights({
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
+              gridTemplateColumns: `repeat(${spendingSeries.length}, 1fr)`,
               gap: '12px',
               alignItems: 'end',
               height: '180px',

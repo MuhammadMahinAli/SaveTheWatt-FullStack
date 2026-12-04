@@ -55,7 +55,7 @@ export function Overview({
           <div>
             <p className="font-headline text-label-lg">Household Energy Overview</p>
             <p className="text-body-sm text-muted">
-              All bill &amp; kWh figures are estimates from your registered appliances and logged
+              30-day bills use planned appliance hours. Activity charts use manually logged
               usage—not live smart-meter readings.
             </p>
           </div>
@@ -243,7 +243,7 @@ export function Overview({
               Trim ~RM {prediction.potentialSavingsRm.toFixed(2)} this month with targeted tweaks
             </p>
             <p className="text-body-sm text-subtle">
-              Combine an AC Eco Sleep schedule with cold-water laundry cycles to stay safely under
+              Explore a 25% reduction in adjustable appliance runtime against
               your RM {settings.monthlyBudget} monthly budget.
             </p>
           </div>
