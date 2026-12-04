@@ -17,6 +17,9 @@ export function SettingsModal({
 }) {
   const [ratePerKwh, setRatePerKwh] = useState(settings.ratePerKwh);
   const [monthlyBudget, setMonthlyBudget] = useState(settings.monthlyBudget);
+  const [location, setLocation] = useState(settings.location || 'Petaling Jaya');
+  const [latitude, setLatitude] = useState(settings.latitude ?? 3.1073);
+  const [longitude, setLongitude] = useState(settings.longitude ?? 101.6067);
   const [billingPeriod, setBillingPeriod] = useState(settings.billingPeriod);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -26,6 +29,9 @@ export function SettingsModal({
       setRatePerKwh(settings.ratePerKwh);
       setMonthlyBudget(settings.monthlyBudget);
       setBillingPeriod(settings.billingPeriod);
+      setLocation(settings.location || "Petaling Jaya");
+      setLatitude(settings.latitude ?? 3.1073);
+      setLongitude(settings.longitude ?? 101.6067);
       setError('');
     }
   }, [isOpen, settings]);
@@ -51,6 +57,7 @@ export function SettingsModal({
         ratePerKwh: Number(parsedRate.toFixed(2)),
         monthlyBudget: Number(parsedBudget.toFixed(2)),
         billingPeriod,
+        location, latitude: Number(latitude), longitude: Number(longitude),
       });
       onClose();
     } catch (err) {
@@ -96,6 +103,15 @@ export function SettingsModal({
         </div>
 
         <div className="form-field">
+          {!isDemoMode && <div style={{display:'grid',gap:8,marginBottom:12}}>
+            <label className="text-label-md" htmlFor="weather-location">Weather location (city)</label>
+            <input id="weather-location" className="input" value={location} onChange={e=>setLocation(e.target.value)} required />
+            <div className="grid-2">
+              <label className="text-label-sm">Latitude<input className="input" type="number" min="-90" max="90" step="any" value={latitude} onChange={e=>setLatitude(e.target.value)} required/></label>
+              <label className="text-label-sm">Longitude<input className="input" type="number" min="-180" max="180" step="any" value={longitude} onChange={e=>setLongitude(e.target.value)} required/></label>
+            </div>
+            <p className="text-body-sm text-muted">Enter approximate city coordinates for Google Weather. Default: Petaling Jaya.</p>
+          </div>}
           <label htmlFor="settings-period" className="text-label-md">
             Billing Period
           </label>
