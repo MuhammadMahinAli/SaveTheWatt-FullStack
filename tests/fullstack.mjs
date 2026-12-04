@@ -9,7 +9,7 @@ let server;
 let count=0;
 function check(name, condition) {assert.ok(condition,name); console.log('PASS:',name); count++}
 async function start() {
-  server=spawn('java',['-cp',resolve('backend/out'),'savethewatt.Main'],{env:{...process.env,PORT:'18080',HOST:'127.0.0.1',DATA_DIR:data,STATIC_DIR:resolve('dist'),APP_PASSWORD:'',GOOGLE_WEATHER_API_KEY:'',GEMINI_API_KEY:''},stdio:'ignore'});
+  server=spawn('java',['-cp',resolve('backend/out'),'savethewatt.Main'],{env:{...process.env,PORT:'18080',HOST:'127.0.0.1',DATA_DIR:data,STATIC_DIR:resolve('dist'),APP_PASSWORD:'',GOOGLE_WEATHER_API_KEY:'',OPENAI_API_KEY:''},stdio:'ignore'});
   for(let i=0;i<100;i++) {
     try {if((await fetch(url+'/api/health')).ok)return;} catch {}
     await new Promise(r=>setTimeout(r,50));
