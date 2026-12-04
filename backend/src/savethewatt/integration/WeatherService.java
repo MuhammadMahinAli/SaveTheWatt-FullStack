@@ -34,14 +34,20 @@ public class WeatherService {
             HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(10))
                     .GET().build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) return failed();
+            if (response.statusCode() != 200) {
+                System.err.println("Google Weather API returned HTTP " + response.statusCode());
+                return failed();
+            }
             WeatherData fresh = parseWeather(response.body());
             if (!"LIVE".equals(fresh.getStatus())) return failed();
             cached = fresh;
             return cached;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt(); return failed();
-        } catch (Exception e) { return failed(); }
+        } catch (Exception e) {
+            System.err.println("Google Weather request failed (" + e.getClass().getSimpleName() + ").");
+            return failed();
+        }
     }
     public static WeatherData parseWeather(String body) {
         JsonHelper json = JsonHelper.parse(body);

@@ -27,9 +27,9 @@ public class EnergyAdvisor {
                     + "Respond in the user's language.\nJava calculation data: " + summary
                     + "\nWeather: " + WeatherService.toJson(weather.getWeather(settings), settings.getLocation());
             try {
-                return JsonHelper.object().put("reply", ai.chat(context, message, history)).put("source", "GEMINI");
+                return JsonHelper.object().put("reply", ai.chat(context, message, history)).put("source", "OPENAI");
             } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-            catch (Exception ignored) { /* No key or upstream error is exposed to the client. */ }
+            catch (Exception e) { System.err.println("OpenAI request failed (" + e.getClass().getSimpleName() + ")."); }
         }
         String advice = "AI service is unavailable; here is a rule-based energy recommendation. "
                 + "Your appliance-based 30-day bill estimate is RM "
