@@ -14,3 +14,8 @@ dist-ssr/
 .DS_Store
 *.local
 *.log
+
+# Java outputs and user data
+backend/out/
+backend/data/*.txt
+backend/.env

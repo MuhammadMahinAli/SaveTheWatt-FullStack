@@ -1,299 +1,186 @@
-# SaveTheWatt Frontend (React + Vite)
+# SaveTheWatt ⚡
+An electricity-management web application for the WIX1002 Fundamentals of Programming project. React provides the interface; Core Java owns validation, electricity estimates, usage logging, advice integration, savings simulation, CSV reports, and persistent data. The original UI was imported from [MarziaMahjabin/FOP_hackathon](https://github.com/MarziaMahjabin/FOP_hackathon).
+ 
+## Quick start (Windows, macOS or Linux)
 
-**Every Watt Matters.**  
-SaveTheWatt is the React frontend for an AI-powered electricity bill prediction and energy-saving application built for the **WIX1002 Fundamentals of Programming** hackathon.
+Install Git, **JDK 21** (Java 17+ also works), and **Node.js 22 LTS**. Clone this repository:
 
-This repository keeps the original Google Stitch design exports untouched (`savethewatt_main_dashboard/` and `savethewatt_onboarding/`) and implements the interactive React GUI inside `frontend/`.
+```sh
+git clone https://github.com/MuhammadMahinAli/SaveTheWatt-FullStack.git
+cd SaveTheWatt-FullStack
+npm ci
+```
 
----
+### Terminal 1: Java backend
 
-## 1. Quick Start
+macOS/Linux or Git Bash on Windows:
 
-### Prerequisites
-- Node.js 18+ and npm
+```sh
+bash backend/run.sh
+```
 
-### Install & Run in Demo Mode
-```bash
-cd frontend
-npm install
+PowerShell on Windows:
+
+```powershell
+cd backend
+New-Item -ItemType Directory -Force out | Out-Null
+$files = Get-ChildItem src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+javac -encoding UTF-8 -d out $files
+java -cp out savethewatt.Main
+```
+
+### Terminal 2: React frontend
+
+From the repository root:
+
+```sh
 npm run dev
 ```
-Open the local URL printed by Vite (by default `http://localhost:5173`).
 
-### Build for Production
-```bash
-cd frontend
-npm run build
+Open **http://localhost:5173**. The Java health endpoint is http://localhost:8080/api/health. Vite proxies `/api` to Java, so no separate frontend configuration is required. Onboarding is remembered after refresh/restart. Live Java mode is the default; mock mode is optional (`VITE_USE_MOCK_API=true`) and clearly labelled. If Java is unavailable, the app reports an error rather than switching silently.
+
+### API keys (optional for local functionality)
+
+- Google Weather: enable the Weather API in Google Cloud and create a restricted API key: https://developers.google.com/maps/documentation/weather/get-api-key
+- Gemini: create an API key in Google AI Studio: https://aistudio.google.com/apikey
+- Weather requires an enabled billing account. Check the free monthly cap and set appropriate quotas/billing alerts. Gemini free quota varies by model and account. Never commit real keys. Select an enabled text model from https://ai.google.dev/gemini-api/docs/models.
+
+Set environment variables in the terminal **before** starting Java:
+
+```sh
+export GOOGLE_WEATHER_API_KEY="YOUR_GOOGLE_WEATHER_KEY"
+export GEMINI_API_KEY="YOUR_GEMINI_KEY"
+export GEMINI_MODEL="gemini-3.8-flash"
+bash backend/run.sh
 ```
 
----
+PowerShell:
 
-## 2. Demo Mode vs. Java Backend Mode
+```powershell
+$env:GOOGLE_WEATHER_API_KEY="YOUR_GOOGLE_WEATHER_KEY"
+$env:GEMINI_API_KEY="YOUR_GEMINI_KEY"
+$env:GEMINI_MODEL="gemini-3.8-flash"
+# Then start Java using the commands above.
+```
 
-Because the Core Java backend will be built separately, the frontend supports two modes:
+No keys are necessary for the calculation, manual usage, parser, settings, simulator or export features. Chat offers a clearly labelled rule-based fallback if Gemini is unavailable. Weather displays unavailable when no live data is available. Change the approximate city coordinates in **Settings** (default Petaling Jaya).
 
-1. **Demo Mode (`VITE_USE_MOCK_API=true`, default):**  
-   Calls `src/services/mockApi.js` using temporary in-memory JavaScript data so you can preview and test every onboarding step, dashboard chart, appliance CRUD action, Watt AI usage confirmation, and savings simulator immediately.  
-   - Demo responses and figures are clearly labeled (**Demo Mode**, **Demo Preview**, **Demo Simulator**, **Estimate**).
-   - No permanent data is stored in `localStorage`.
-
-2. **Live Java Backend Mode (`VITE_USE_MOCK_API=false` or via Settings Modal):**  
-   Calls `src/services/api.js` using `fetch()` against your Core Java `HttpServer`.  
-   - In development, `vite.config.js` proxies `/api/*` requests to `http://localhost:8080`.
-   - You can also configure a custom URL in `.env` using `VITE_API_BASE_URL` (see `.env.example`).
-
-> **Note on Accuracy & Hackathon Rules:**  
-> All electricity figures shown in this GUI are **estimates** calculated from registered appliance wattage and logged usage hours—not live smart-meter readings. In the complete system, permanent data storage (text files), plain Java arrays/counters, energy calculations, and `AIHelper` calls live in the Java backend.
-
----
-
-## 3. Project Structure & File Purpose
+## Architecture
 
 ```text
-frontend/
-├── public/assets/                     # Local images & SVG illustrations
-│   ├── manual-tracking.png            # Extracted from Stitch onboarding HTML
-│   ├── ai-meter-scanning.svg          # Coming Soon card illustration
-│   └── smart-meter-connection.svg     # Coming Soon card illustration
-├── src/
-│   ├── components/
-│   │   ├── common/
-│   │   │   ├── Icon.jsx               # BrandLogo, category icon mapper, inline SVG icons
-│   │   │   ├── Modal.jsx              # Accessible Modal wrapper & DeleteConfirmDialog
-│   │   │   ├── NotificationDrawer.jsx # Slide-over alerts drawer & Mark All Read
-│   │   │   └── SettingsModal.jsx      # Rate, budget, billing cycle & Demo/Java toggle
-│   │   ├── layout/
-│   │   │   ├── Sidebar.jsx            # Collapsible desktop sidebar + 4 tabs + Estimate notice
-│   │   │   ├── Header.jsx             # Top bar with title, mode badge, Add Device, alerts, settings
-│   │   │   └── DashboardLayout.jsx    # Shared shell + responsive mobile bottom navigation
-│   │   ├── onboarding/
-│   │   │   ├── TrackingMethod.jsx     # Step 1: Manual Tracking (active) + Coming Soon cards
-│   │   │   ├── EnergySetup.jsx        # Step 2: Rate, illustrative presets, budget, prev bill, period
-│   │   │   └── ApplianceSetup.jsx     # Step 3: Priority quick-add presets, form, appliance list
-│   │   ├── dashboard/
-│   │   │   ├── SummaryCards.jsx       # 4 KPI bento cards (Bill, kWh, Budget, Potential Savings)
-│   │   │   ├── ConsumptionChart.jsx   # Daily/Weekly/Monthly bar chart
-│   │   │   ├── CostBreakdown.jsx      # Top devices by estimated monthly cost
-│   │   │   └── OptimizationCards.jsx  # Smart Cooling, Smart Laundry, Smart Cooking cards
-│   │   ├── devices/
-│   │   │   ├── ApplianceCard.jsx      # Device summary card with High Draw badge
-│   │   │   ├── ApplianceForm.jsx      # Add/Edit appliance modal form with validation
-│   │   │   └── ApplianceDetails.jsx   # Slide-over drawer with cost, kWh, tip, Edit & Delete
-│   │   ├── chat/
-│   │   │   ├── ChatMessage.jsx        # User/AI bubbles + loading, error, offline, clarification UI
-│   │   │   ├── ChatInput.jsx          # Message composer & Send button
-│   │   │   ├── UsageConfirmation.jsx  # Inline-editable usage card + ManualUsageModal fallback
-│   │   │   └── SavingsRecommendation.jsx # Actionable savings cards & manual entry shortcut
-│   │   └── insights/
-│   │       └── SavingsSimulator.jsx   # Interactive What-If sliders & bill comparison
-│   ├── pages/
-│   │   ├── Onboarding.jsx             # 3-step onboarding coordinator
-│   │   ├── Overview.jsx               # Main Dashboard tab
-│   │   ├── MyDevices.jsx              # Search, category filter, room/category grouping
-│   │   ├── WattAI.jsx                 # Chat workspace + weather selector + starters
-│   │   └── Insights.jsx               # Simulator, room breakdown, budget chart, CSV export
-│   ├── services/
-│   │   ├── api.js                     # Centralized fetch() client for Java HttpServer
-│   │   └── mockApi.js                 # In-memory demo API matching all 12 Java endpoints
-│   ├── data/
-│   │   └── mockData.js                # Presets, starter prompts, initial demo data
-│   ├── styles/
-│   │   ├── variables.css              # Design tokens (Deep Pine, Electric Lime, Soft Ivory, etc.)
-│   │   └── global.css                 # Reusable layout, cards, buttons, forms, responsive rules
-│   ├── App.jsx                        # Shared React state & page/modal orchestration
-│   └── main.jsx                       # React entry point
-├── index.html                         # Loads Manrope & Inter fonts and mounts #root
-├── package.json
-├── vite.config.js                     # Vite config & /api proxy to localhost:8080
-├── .env.example
-└── .gitignore
+Browser (React/Vite)
+       | JSON HTTP /api/ui/*
+       v
+Java HttpServer (WebServer)
+       |
+       v
+FrontendService -> EnergyManager -> FileManager -> *.txt
+       |             | 
+       |             +-> Appliance (abstract class)
+       |                    +-> RegularAppliance
+       |                    +-> CoolingAppliance (duty cycle)
+       +-> EnergyAdvisor -> AIService -> Google Gemini API
+       +-> WeatherService -> Google Weather API
 ```
 
----
-
-## 4. How Components Communicate & Share State
-
-State is lifted into `src/App.jsx` using standard React `useState`, `useEffect`, and `useMemo` hooks (no external state libraries):
-
-1. **Onboarding -> Dashboard:** `Onboarding.jsx` collects `settings` and `appliances` across 3 steps and calls `onFinishOnboarding`. `App.jsx` seeds `mockApi` (in Demo Mode) or posts to `/api/settings` and `/api/appliances/add` (in Java mode), calls `loadDashboard()`, and switches `view` to `'dashboard'`.
-2. **Dashboard Tabs:** `DashboardLayout.jsx` renders the active page (`Overview`, `MyDevices`, `WattAI`, or `Insights`) using the shared `prediction`, `settings`, and `usageLogs` state from `App.jsx`.
-3. **Cross-Screen Updates:**
-   - Editing rate or budget in `SettingsModal.jsx` calls `api.saveSettings`, reloads `prediction`, and updates KPIs, charts, device costs, and notifications everywhere.
-   - Adding/editing/deleting an appliance in `ApplianceForm.jsx` or `ApplianceDetails.jsx` calls `api.addAppliance` / `updateAppliance` / `deleteAppliance` and refreshes `Overview`, `MyDevices`, and `Insights`.
-   - Confirming parsed usage in `UsageConfirmation.jsx` (or saving via `ManualUsageModal`) calls `api.logUsage` and updates `Recent Usage Activity` on `Overview`.
-
----
-
-## 5. Java Backend API Contracts (`HttpServer`)
-
-All endpoints live under `/api` and exchange JSON.
-
-### `GET /api/dashboard`
-Returns the combined initial dashboard payload.
-```json
-{
-  "settings": {
-    "ratePerKwh": 0.43,
-    "monthlyBudget": 180,
-    "previousMonthBill": 196.4,
-    "billingPeriod": "1st – 30th of every month",
-    "trackingMethod": "Manual Tracking"
-  },
-  "prediction": {
-    "predictedMonthlyBill": 158.2,
-    "estimatedMonthlyKwh": 367.9,
-    "dailyAverageKwh": 12.3,
-    "budgetUsedPercent": 88,
-    "remainingBudget": 21.8,
-    "potentialSavingsRm": 34.5,
-    "potentialSavingsKwh": 80.2,
-    "highestAppliance": { "id": 1, "name": "Living Room Inverter AC", "watts": 1200, "monthlyKwh": 216.0, "monthlyCost": 92.88 },
-    "appliances": []
-  },
-  "usageLogs": [],
-  "trends": {
-    "daily": { "labels": ["Mon", "Tue"], "values": [11.2, 10.8] },
-    "weekly": { "labels": ["Wk 1"], "values": [86] },
-    "monthly": { "labels": ["Jul"], "values": [410] }
-  },
-  "historicalSpending": [
-    { "month": "Sep", "estimatedBill": 165.6 }
-  ]
-}
+```text
+SaveTheWatt-FullStack/
+  src/
+    pages/             # Onboarding, Overview, MyDevices, WattAI, Insights
+    components/        # Original React design and interactions
+    services/api.js    # REST requests
+    styles/            # Original styles
+  public/assets/
+  backend/
+    src/savethewatt/
+      Main.java
+      model/           # Appliance subclasses, Room, UserSettings, UsageLog
+      service/         # EnergyManager, FrontendService, billing and predictions
+      server/          # WebServer and array-backed JsonHelper
+      storage/         # FileManager (TXT)
+      integration/     # Google Weather + Gemini
+      exception/       # Custom exceptions
+    tests/BackendTest.java
+    run.sh
+    test.sh
+    API.md
+  tests/fullstack.mjs
+  Dockerfile
 ```
 
-### `GET /api/appliances`
-Response:
-```json
-{
-  "appliances": [
-    {
-      "id": 1,
-      "name": "Living Room Inverter AC",
-      "category": "Air Conditioner",
-      "room": "Living Room",
-      "watts": 1200,
-      "qty": 1,
-      "hours": 6,
-      "monthlyKwh": 216.0,
-      "monthlyCost": 92.88
-    }
-  ]
-}
+### FOP assignment requirements
+
+- Core Java only for server/business logic (no Spring Boot, database, or third-party Java libraries).
+- OOP, encapsulated data models, inheritance and runtime polymorphism using an abstract Appliance class.
+- Arrays and counters for appliances, rooms, usage logs, readings, serialization and calculations. No Java Collections used for storing app objects.
+- Custom exceptions thrown by model/service validation and caught by HTTP server.
+- TXT reads, writes and reloads. Default directory `backend/data` when running `run.sh`.
+- React GUI connected to Java REST API; Gemini AI and Google Weather integration are server-side.
+- Input validation (rate, budget, duration, quantity, wattage, category, room).
+- Weather never fabricated. Watt AI asks for confirmation before actual usage is written. Ambiguous parser results ask for clarification.
+- The estimate is planned household consumption over 30 days: watts × quantity × hours/day × 30 ÷ 1000, with optional cooling duty cycle. The user's flat RM/kWh rate is not an official tariff calculator. Logged usage is separate, not cumulative meter readings; charts show logged energy only, not a prediction or live meter. The billing period setting is saved as a preference; estimates use a consistent 30-day period.
+- Potential savings use a hypothetical 25% runtime reduction of adjustable devices, excluding refrigerators. Simulation is not a guarantee or actual device control.
+- Text history stores up to 100 appliances, 20 rooms, 365 meter readings and 10,000 usage logs per household. OCR meter scanning and smart meter integration remain intentionally marked Coming Soon, as in the original design.
+- Single-household coursework application; no database-based multi-user authentication.
+
+## Test the application
+
+```sh
+bash backend/test.sh
+npm run build
+node tests/fullstack.mjs
 ```
 
-### `POST /api/appliances/add`
-Request:
-```json
-{
-  "name": "Master Bedroom AC",
-  "category": "Air Conditioner",
-  "room": "Master Bedroom",
-  "watts": 1000,
-  "qty": 1,
-  "hours": 4
-}
-```
-Response: `{ "appliance": { "id": 101, "...": "..." } }`
+The test script compiles Java. The integration test starts a separate server on port 18080 using a temporary data folder, exercises the actual HTTP API and serves the built React HTML. It does not use your personal data or live API keys. The key-backed Google/Gemini network calls cannot be verified until configured; original Java fixture tests and offline behavior are covered.
 
-### `POST /api/appliances/update`
-Request: same fields as `/add` plus `"id": 101`.  
-Response: `{ "appliance": { "id": 101, "...": "..." } }`
+## Production build without Docker
 
-### `POST /api/appliances/delete`
-Request: `{ "id": 101 }`  
-Response: `{ "deletedId": 101 }`
+From repository root:
+```sh
+npm ci
+npm run build
+STATIC_DIR="$PWD/dist" bash backend/run.sh
+```
+Open http://localhost:8080. One Java process now serves both the built frontend and the API.
 
-### `GET /api/prediction`
-Response: same shape as the `prediction` object in `GET /api/dashboard`.
+## Free hosting options
 
-### `GET /api/settings` & `POST /api/settings`
-Request (POST) / Response (GET & POST):
-```json
-{
-  "settings": {
-    "ratePerKwh": 0.43,
-    "monthlyBudget": 180,
-    "previousMonthBill": 196.4,
-    "billingPeriod": "1st – 30th of every month",
-    "trackingMethod": "Manual Tracking"
-  }
-}
-```
+### A. Local demo / self-host (best for presentation)
+Use the production build above. TXT data lives on your own machine. For a remote demo, expose it only via an HTTPS reverse proxy/tunnel with access controls, with `APP_PASSWORD` set; never expose plain HTTP with credentials to the internet. Your computer must remain powered on and connected.
 
-### `POST /api/usage`
-Request:
-```json
-{
-  "entries": [
-    { "applianceId": 1, "name": "Living Room Inverter AC", "watts": 1200, "qty": 1, "minutes": 360 }
-  ]
-}
+### B. Oracle Cloud Always Free eligible VM (best for persistent cloud hosting, if available)
+See https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm .
+Create an Always Free-eligible Linux VM in your home region with persistent boot/block storage, install Docker, clone this private repo using your GitHub-authorized access, and run:
+```sh
+docker build -t savethewatt .
+mkdir -p "$HOME/savethewatt-data"
+# Copy backend/.env.example to a private file, set APP_PASSWORD and optionally API keys.
+cp backend/.env.example "$HOME/savethewatt.env"
+chmod 600 "$HOME/savethewatt.env"
+# Edit the env file before starting: set a long, unique APP_PASSWORD.
+docker run -d --name savethewatt --restart unless-stopped \
+  --env-file "$HOME/savethewatt.env" \
+  -p 127.0.0.1:8080:8080 \
+  -v "$HOME/savethewatt-data:/app/data" savethewatt
 ```
-Response:
-```json
-{
-  "savedLogs": [
-    {
-      "id": "log-1700000000",
-      "applianceId": 1,
-      "applianceName": "Living Room Inverter AC",
-      "durationMinutes": 360,
-      "durationLabel": "6.0 hrs logged",
-      "kwh": 7.2,
-      "cost": 3.1,
-      "dateLabel": "Just now"
-    }
-  ],
-  "totalKwh": 7.2,
-  "totalCost": 3.1
-}
-```
+For an internet-facing deployment, configure an HTTPS reverse proxy (e.g. Caddy with a domain and TLS), opening only required TLS web ports and keeping port 8080 private. The single shared password protects the site and APIs. Use a strong unique password and backups; this is not a multi-tenant service. Oracle capacity is not guaranteed, idle instances can be reclaimed, and usage outside Always Free limits may cost money. Verify the cost estimate and avoid billable resources. Keep backups of TXT files.
 
-### `POST /api/simulate`
-Request:
-```json
-{
-  "adjustments": [
-    { "applianceId": 1, "proposedHours": 4.5 }
-  ]
-}
-```
-Response:
-```json
-{
-  "currentBill": 158.2,
-  "proposedBill": 134.98,
-  "monthlySavingsRm": 23.22,
-  "energySavedKwh": 54.0
-}
-```
+### C. Render free web service (quick demo only, not recommended for permanent storage)
+Connect your GitHub repo, choose **Docker** runtime, set `APP_PASSWORD` (required for cloud bind), optional `GOOGLE_WEATHER_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`; set health check path to `/api/health`. Render supplies PORT. Add `FRONTEND_ORIGIN` as your actual HTTPS Render URL if needed. Render hosts the HTTPS UI and Java API together; no separate frontend deploy. Free web services spin down after inactivity and file changes can disappear on restart/redeploy; free persistent disks are unavailable. Use only dummy demo data. See https://render.com/docs/free .
 
-### `POST /api/advice`
-Request:
-```json
-{
-  "message": "Today I used my AC for 6 hours, washing machine for 45 minutes and rice cooker for 30 minutes.",
-  "weather": "Sunny"
-}
-```
-Response (`status` can be `"confirmation"`, `"advice"`, `"clarification"`, or `"error"`):
-```json
-{
-  "status": "confirmation",
-  "reply": "Please confirm these parsed durations before saving.",
-  "parsedItems": [
-    { "applianceId": 1, "name": "Living Room Inverter AC", "watts": 1200, "qty": 1, "minutes": 360 }
-  ]
-}
-```
+### Deployment environment variables
 
-### `POST /api/reports`
-Request: `{}` (or optional filter/summary payload)  
-Response:
-```json
-{
-  "filename": "SaveTheWatt_Energy_Report.csv",
-  "csvContent": "Appliance,Category,Room,Wattage(W),Quantity,HoursPerDay,EstMonthlyKwh,EstMonthlyCost(RM)\n..."
-}
-```
+| Variable | Purpose |
+|---|---|
+| PORT | HTTP port (default 8080) |
+| HOST | Default 127.0.0.1; Docker sets 0.0.0.0 |
+| DATA_DIR | Persistent TXT directory |
+| STATIC_DIR | Built React dist directory |
+| FRONTEND_ORIGIN | Allowed separate React origin, if needed |
+| APP_USERNAME | Optional shared account username (default savethewatt) |
+| APP_PASSWORD | Password required for non-local bind |
+| GOOGLE_WEATHER_API_KEY | Optional Weather API key |
+| GEMINI_API_KEY | Optional Gemini API key |
+| GEMINI_MODEL | Configurable text model |
+
+Docker data is stored in a mounted volume; never commit the actual household text files or API keys. For the full coursework demonstration, use the live Java backend and ideally configure both API keys.
